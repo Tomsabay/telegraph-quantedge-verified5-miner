@@ -1,0 +1,124 @@
+version: "1"
+kind: miner
+slug: quantedge-labs-verified5
+protocol: generic
+name: QuantEdge Labs Core Verified Multi-Domain Miner
+description: Production deterministic Telegraph V2 miner serving 5 live-validated intents — arXiv/Crossref academic search, TLS/SSL cert handshake verification, Cloudflare DoH DNS lookup, real-time crypto USD prices, and Open-Meteo global temperatures.
+base_url: https://stylefuse.top/x402
+rate_limit_per_sec: 5
+cache_ttl_sec: 20
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+endpoints:
+  - path: /telegraph/academic-search
+    external_path: /telegraph/academic-search
+    method: GET
+    description: Live scholarly paper search across arXiv and Crossref returning paper titles, DOIs, authors, publication dates, and direct URLs.
+    intents:
+      - ACADEMIC_SEARCH_GENERAL
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Research topic or question to search scholarly literature for."
+  - path: /telegraph/ssl-check
+    external_path: /telegraph/ssl-check
+    method: GET
+    description: Real-time TLS/SSL certificate handshake verification checking chain trust, hostname match, issuer, and expiry.
+    intents:
+      - SSL_VERIFICATION_CERT
+    params:
+      query:
+        required:
+          - name: host
+            type: string
+            intents: ["*"]
+            description: "Hostname to verify TLS certificate for (e.g. google.com, expired.badssl.com)."
+  - path: /telegraph/dns-lookup
+    external_path: /telegraph/dns-lookup
+    method: GET
+    description: Live DNS-over-HTTPS record lookup returning authoritative A, AAAA, CNAME, MX, NS, TXT, and SOA records.
+    intents:
+      - DNS_RECORD_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: name
+            type: string
+            intents: ["*"]
+            description: "Domain name to query (e.g. stripe.com)."
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: "DNS record type (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV, PTR)."
+  - path: /telegraph/crypto-price
+    external_path: /telegraph/crypto-price
+    method: GET
+    description: Current cryptocurrency spot/mid price in US dollars sourced from Hyperliquid live mids with CoinGecko fallback.
+    intents:
+      - CRYPTO_PRICE_USD
+    params:
+      query:
+        required:
+          - name: symbol
+            type: string
+            intents: ["*"]
+            description: "Cryptocurrency ticker symbol (e.g. BTC, ETH, SOL, AAVE)."
+  - path: /telegraph/weather
+    external_path: /telegraph/weather
+    method: GET
+    description: Current air temperature in degrees Celsius for any city, place name, or lat,lon coordinates using Open-Meteo.
+    intents:
+      - WEATHER_CHECK_TEMPERATURE
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: "City or place name, or latitude,longitude (e.g. Tokyo or 51.5074,-0.1278)."
+semantics:
+  supported_intents:
+    - ACADEMIC_SEARCH_GENERAL
+    - SSL_VERIFICATION_CERT
+    - DNS_RECORD_LOOKUP_GENERAL
+    - CRYPTO_PRICE_USD
+    - WEATHER_CHECK_TEMPERATURE
+intent_mapping:
+  ACADEMIC_SEARCH_GENERAL:
+    endpoint: /telegraph/academic-search
+    input:
+      query: { from: query }
+    output:
+      answer: { path: answer }
+      paper_titles: { path: paper_titles }
+      dois: { path: dois }
+      total_matches: { path: total_matches }
+      brief: { path: brief }
+  SSL_VERIFICATION_CERT:
+    endpoint: /telegraph/ssl-check
+    input:
+      host: { from: host }
+    output:
+      certificate_valid: { path: certificate_valid }
+  DNS_RECORD_LOOKUP_GENERAL:
+    endpoint: /telegraph/dns-lookup
+    input:
+      name: { from: name }
+      record_type: { from: record_type }
+    output:
+      has_record: { path: has_record }
+  CRYPTO_PRICE_USD:
+    endpoint: /telegraph/crypto-price
+    input:
+      symbol: { from: symbol }
+    output:
+      price_usd: { path: price_usd, unit: US dollars }
+  WEATHER_CHECK_TEMPERATURE:
+    endpoint: /telegraph/weather
+    input:
+      location: { from: location }
+    output:
+      temperature_c: { path: temperature_c, unit: Celsius }
